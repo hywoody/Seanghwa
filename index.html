@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>생화학 전단원 통합 런처 &amp; 번들러</title>
+  <style>
+    /* =========================================================================
+       1. 기본 리셋 및 디자인 토큰 (순수 CSS · 완전 오프라인 지원)
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-body: #334155;
+      --text-muted: #64748b;
+      --indigo: #4f46e5;
+      --indigo-hover: #4338ca;
+      --indigo-bg: #eef2ff;
+      --indigo-border: #c7d2fe;
+      --emerald: #059669;
+      --emerald-bg: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --rose: #e11d48;
+      --rose-bg: #fff1f2;
+      --rose-border: #fecdd3;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.16);
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", system-ui, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-body);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 64px;
+    }
+
+    body.viewer-open {
+      overflow: hidden;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    /* =========================================================================
+       2. 상단 고정 헤더
+       ========================================================================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4338ca, #4f46e5);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:hover {
+      background: var(--surface-soft);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--indigo-hover);
+      border-color: var(--indigo-hover);
+    }
+
+    .btn-success {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #ffffff;
+    }
+
+    .btn-success:hover {
+      background: #047857;
+      border-color: #047857;
+    }
+
+    .btn-soft {
+      background: var(--indigo-bg);
+      border-color: var(--indigo-border);
+      color: var(--indigo);
+    }
+
+    .btn-soft:hover {
+      background: #e0e7ff;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* =========================================================================
+       3. 메인 컨테이너 & 요약 통계 카드
+       ========================================================================= */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 680px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .stat-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .stat-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .stat-icon.indigo { background: var(--indigo-bg); color: var(--indigo); }
+    .stat-icon.emerald { background: var(--emerald-bg); color: var(--emerald); }
+    .stat-icon.amber { background: var(--amber-bg); color: var(--amber); }
+
+    .progress-track {
+      margin-top: 10px;
+      width: 100%;
+      height: 8px;
+      background: var(--surface-soft);
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4f46e5, #059669);
+      border-radius: 9999px;
+      transition: width 0.25s ease;
+    }
+
+    /* =========================================================================
+       4. 접이식 파일 업로드 / 통합본 생성 패널
+       ========================================================================= */
+    .manager-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .manager-header {
+      width: 100%;
+      border: none;
+      background: var(--surface);
+      padding: 15px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      text-align: left;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .manager-header:hover {
+      background: #fcfdff;
+    }
+
+    .manager-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .manager-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .manager-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background: var(--indigo-bg);
+      color: var(--indigo);
+      border: 1px solid var(--indigo-border);
+    }
+
+    .manager-pill.complete {
+      background: var(--emerald-bg);
+      color: var(--emerald);
+      border-color: var(--emerald-border);
+    }
+
+    .manager-chevron {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .manager-panel.collapsed .manager-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .manager-body {
+      padding: 0 18px 18px;
+      border-top: 1px solid var(--surface-soft);
+    }
+
+    .manager-panel.collapsed .manager-body {
+      display: none;
+    }
+
+    /* 드래그 앤 드롭 존 */
+    .drop-zone {
+      margin-top: 14px;
+      border: 2px dashed #94a3b8;
+      border-radius: var(--radius-md);
+      background: #f8fafc;
+      padding: 26px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.drag-over {
+      border-color: var(--indigo);
+      background: var(--indigo-bg);
+    }
+
+    .drop-icon {
+      font-size: 32px;
+      margin-bottom: 6px;
+    }
+
+    .drop-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .drop-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0 0 12px;
+    }
+
+    /* 미분류 파일 수동 지정 노란 박스 */
+    .unmatched-box {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      border-radius: var(--radius-md);
+    }
+
+    .unmatched-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #92400e;
+      margin: 0 0 10px;
+    }
+
+    .unmatched-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      background: #ffffff;
+      border: 1px solid var(--amber-border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+    }
+
+    .unmatched-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .unmatched-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .unmatched-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .unmatched-select {
+      min-height: 36px;
+      padding: 4px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      background: #ffffff;
+    }
+
+    /* 번들 저장 바 */
+    .bundle-bar {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .bundle-info-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #065f46;
+    }
+
+    .bundle-info-sub {
+      font-size: 12.5px;
+      color: #047857;
+      margin-top: 2px;
+    }
+
+    /* =========================================================================
+       5. 영역 필터 & 검색 바
+       ========================================================================= */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .filter-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      min-height: 38px;
+      padding: 6px 13px;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-body);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .filter-pill:hover {
+      background: var(--surface-soft);
+    }
+
+    .filter-pill.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: #ffffff;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 210px;
+      max-width: 300px;
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 14px 8px 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* =========================================================================
+       6. 영역별 22개 단원 카드 그리드
+       ========================================================================= */
+    .area-section {
+      margin-bottom: 24px;
+    }
+
+    .area-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .area-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .area-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+
+    .area-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .area-count {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .unit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 12px;
+    }
+
+    .unit-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--area-color, #4f46e5);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .unit-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .unit-card.empty {
+      opacity: 0.88;
+      background: #fcfdff;
+    }
+
+    .unit-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .unit-code {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffffff;
+      background: var(--area-color, #4f46e5);
+      margin-bottom: 6px;
+    }
+
+    .unit-name {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .status-badge.embedded {
+      background: var(--emerald-bg);
+      color: var(--emerald);
+      border: 1px solid var(--emerald-border);
+    }
+
+    .status-badge.idb {
+      background: var(--indigo-bg);
+      color: var(--indigo);
+      border: 1px solid var(--indigo-border);
+    }
+
+    .status-badge.missing {
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .unit-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .unit-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .unit-launch-btn {
+      flex: 1;
+      min-height: 44px;
+      border-radius: 10px;
+      border: none;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .unit-launch-btn.ready {
+      background: var(--area-color, #4f46e5);
+      color: #ffffff;
+    }
+
+    .unit-launch-btn.ready:hover {
+      filter: brightness(0.92);
+    }
+
+    .unit-launch-btn.upload {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px dashed var(--border-strong);
+    }
+
+    .unit-launch-btn.upload:hover {
+      background: #e2e8f0;
+    }
+
+    .unit-replace-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .unit-replace-btn:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .empty-search {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       7. 전체 화면 통합 학습 뷰어
+       ========================================================================= */
+    .viewer-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .viewer-bar {
+      height: 50px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .viewer-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .viewer-home-btn {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .viewer-home-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .viewer-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .viewer-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 640px) {
+      .viewer-title {
+        display: none;
+      }
+    }
+
+    .viewer-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .viewer-nav-btn {
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .viewer-nav-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .viewer-nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .viewer-select {
+      min-height: 36px;
+      max-width: 190px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: #1e293b;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    #viewerFrame {
+      width: 100%;
+      height: calc(100vh - 50px);
+      height: calc(100dvh - 50px);
+      border: none;
+      display: block;
+      background: #ffffff;
+    }
+
+    /* =========================================================================
+       8. 토스트 알림
+       ========================================================================= */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      z-index: 1200;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 11px 20px;
+      border-radius: 9999px;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .toast.success { background: #059669; }
+    .toast.warn { background: #d97706; }
+    .toast.error { background: #dc2626; }
+  </style>
+</head>
+<body>
+
+  <!-- 상단 고정 헤더 -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">생화</div>
+        <div>
+          <h1 class="brand-title">생화학 전단원 통합 런처 &amp; 번들러</h1>
+          <p class="brand-sub">1~5영역 22단원 오프라인 통합 학습 대시보드 · PC / iPad Safari 최적화</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="backupBtn" class="btn">💾 학습 기록 백업</button>
+        <button type="button" id="restoreBtn" class="btn">📂 학습 기록 복원</button>
+        <input type="file" id="restoreFileInput" accept=".json,application/json" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 상단 요약 통계 대시보드 -->
+    <section class="stats-grid" aria-label="전체 학습 요약">
+      <div class="stat-card">
+        <div class="stat-top">
+          <div>
+            <div class="stat-label">로드된 단원 진행률</div>
+            <div class="stat-value" id="statLoadedUnits">0 / 22 단원 로드됨</div>
+          </div>
+          <div class="stat-icon indigo">📚</div>
+        </div>
+        <div class="progress-track">
+          <div id="loadedProgressFill" class="progress-fill"></div>
+        </div>
+        <div class="stat-sub" id="statBundleEstimate">통합본 예상 크기: 0.00 MB</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <div>
+            <div class="stat-label">총 풀이 완료 기출</div>
+            <div class="stat-value" id="statTotalSolved">0 문제</div>
+          </div>
+          <div class="stat-icon emerald">✅</div>
+        </div>
+        <div class="stat-sub" id="statTotalCorrectSub">전 단원 localStorage 자동 집계</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <div>
+            <div class="stat-label">작성한 문제 메모</div>
+            <div class="stat-value" id="statTotalNotes">0 개</div>
+          </div>
+          <div class="stat-icon amber">📝</div>
+        </div>
+        <div class="stat-sub">JSON 백업으로 기기 간 학습 기록 이동</div>
+      </div>
+    </section>
+
+    <!-- 접이식 파일 업로드 / 통합본 생성 패널 -->
+    <section id="managerPanel" class="manager-panel">
+      <button type="button" id="managerToggleBtn" class="manager-header" aria-expanded="true">
+        <div class="manager-title-wrap">
+          <span class="manager-title">📦 단원 파일 업로드 &amp; 완전한 통합본 생성</span>
+          <span id="managerStatusPill" class="manager-pill">0 / 22 단원 준비됨</span>
+        </div>
+        <span class="manager-chevron">▼</span>
+      </button>
+
+      <div class="manager-body">
+        <!-- 멀티 파일 드래그 앤 드롭 존 -->
+        <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-label="HTML 파일 업로드 영역">
+          <div class="drop-icon">📂</div>
+          <div class="drop-title">22개 단원 HTML 파일을 한꺼번에 끌어다 놓거나 클릭해 선택하세요</div>
+          <p class="drop-desc">파일명(1_4, 2-14 등)과 HTML 내부 제목을 자동 분석하여 22개 단원 슬롯에 매칭합니다.</p>
+          <button type="button" id="pickFilesBtn" class="btn btn-soft">HTML 파일 여러 개 선택 (.html)</button>
+          <input type="file" id="multiFileInput" accept=".html,.htm" multiple class="hidden" />
+        </div>
+
+        <!-- 미분류 파일 수동 지정 노란 박스 -->
+        <div id="unmatchedBox" class="unmatched-box hidden">
+          <div class="unmatched-title">⚠️ 자동 매칭되지 않은 파일 (아래에서 단원을 직접 선택해 지정하세요)</div>
+          <div id="unmatchedList"></div>
+        </div>
+
+        <!-- 자체 번들링 내보내기 바 -->
+        <div class="bundle-bar">
+          <div>
+            <div class="bundle-info-title">완전한 오프라인 단일 HTML 파일로 합치기</div>
+            <div class="bundle-info-sub" id="bundleInfoText">현재 0 / 22 단원 로드됨 · 예상 파일 크기 0.00 MB</div>
+          </div>
+          <button type="button" id="exportBundleBtn" class="btn btn-success" disabled>
+            📦 완전한 통합 파일로 저장 (생화학_전단원_통합본.html)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 영역 필터 & 검색 바 -->
+    <section class="toolbar" aria-label="영역 필터 및 단원 검색">
+      <div class="filter-pills" id="areaFilterGroup">
+        <button type="button" class="filter-pill active" data-area="all">전체 (22)</button>
+        <button type="button" class="filter-pill" data-area="1">1영역 (6)</button>
+        <button type="button" class="filter-pill" data-area="2">2영역 (6)</button>
+        <button type="button" class="filter-pill" data-area="3">3영역 (5)</button>
+        <button type="button" class="filter-pill" data-area="4">4영역 (3)</button>
+        <button type="button" class="filter-pill" data-area="5">5영역 (2)</button>
+      </div>
+
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="search" id="searchInput" class="search-input" placeholder="단원명 또는 번호 검색 (예: 2-14, 지질)" />
+      </div>
+    </section>
+
+    <!-- 22개 단원 카드 그리드 -->
+    <section id="unitGrid"></section>
+
+    <!-- 단일 단원 파일 교체용 숨김 인풋 -->
+    <input type="file" id="singleFileInput" accept=".html,.htm" class="hidden" />
+  </main>
+
+  <!-- 전체 화면 통합 학습 뷰어 -->
+  <div id="viewerOverlay" class="viewer-overlay hidden" role="dialog" aria-modal="true" aria-label="단원 학습 뷰어">
+    <div class="viewer-bar">
+      <div class="viewer-left">
+        <button type="button" id="viewerHomeBtn" class="viewer-home-btn">← 목차로</button>
+        <span id="viewerBadge" class="viewer-badge">1-4</span>
+        <span id="viewerTitle" class="viewer-title">단백질 3차구조</span>
+      </div>
+      <div class="viewer-nav">
+        <button type="button" id="viewerPrevBtn" class="viewer-nav-btn">◀ 이전 단원</button>
+        <select id="viewerQuickSelect" class="viewer-select" aria-label="단원 빠른 이동"></select>
+        <button type="button" id="viewerNextBtn" class="viewer-nav-btn">다음 단원 ▶</button>
+      </div>
+    </div>
+    <iframe id="viewerFrame" title="생화학 단원 학습 화면"></iframe>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 내장된 단원 HTML(UTF-8 Base64) JSON 저장소 -->
+  <script type="application/json" id="embedded-units-data">{}</script>
+
+  <script>
+    // =========================================================================
+    // 1. 22개 단원 전체 커리큘럼 정의 (5개 영역)
+    // =========================================================================
+    const AREAS = [
+      { id: '1', name: '1영역 · 약물타겟분자의 구조와 기능', color: '#2563eb' },
+      { id: '2', name: '2영역 · 생체의 대사항상성 유지와 건강', color: '#059669' },
+      { id: '3', name: '3영역 · 생체분자 생합성 기전 및 조절', color: '#7c3aed' },
+      { id: '4', name: '4영역 · 인체 유전자 정보의 이해와 응용', color: '#d97706' },
+      { id: '5', name: '5영역 · 질환별 생체분자 기전의 이해와 적용', color: '#e11d48' }
+    ];
+
+    const UNITS = [
+      // 1영역 (6)
+      { id: '1-4',  area: '1', title: '단백질 3차구조', key: 'biochem_1_4' },
+      { id: '1-5',  area: '1', title: '단백질 기능', key: 'biochem_1_5' },
+      { id: '1-6',  area: '1', title: '효소', key: 'biochem_1_6' },
+      { id: '1-7',  area: '1', title: '탄수화물', key: 'biochem_1_7' },
+      { id: '1-10', area: '1', title: '지질', key: 'biochem_1_10' },
+      { id: '1-11', area: '1', title: '생체막과 수송', key: 'biochem_1_11' },
+      // 2영역 (6)
+      { id: '2-14', area: '2', title: '당대사', key: 'biochem_2_14' },
+      { id: '2-16', area: '2', title: '시트르산 회로', key: 'biochem_2_16' },
+      { id: '2-17', area: '2', title: '지질대사', key: 'biochem_2_17' },
+      { id: '2-18', area: '2', title: '아미노산 대사', key: 'biochem_2_18' },
+      { id: '2-19', area: '2', title: '산화적 인산화', key: 'biochem_2_19' },
+      { id: '2-22', area: '2', title: '핵산 대사', key: 'biochem_2_22' },
+      // 3영역 (5)
+      { id: '3-14', area: '3', title: '포도당 신생성', key: 'biochem_3_14' },
+      { id: '3-15', area: '3', title: '대사 조절', key: 'biochem_3_15' },
+      { id: '3-21', area: '3', title: '지질의 생합성', key: 'biochem_3_21' },
+      { id: '3-22', area: '3', title: '아미노산/핵산 합성', key: 'biochem_3_22' },
+      { id: '3-27', area: '3', title: '단백질 합성(번역)', key: 'biochem_3_27' },
+      // 4영역 (3)
+      { id: '4-25', area: '4', title: 'DNA 복제 및 수선', key: 'biochem_4_25' },
+      { id: '4-26', area: '4', title: '전사 및 RNA 가공', key: 'biochem_4_26' },
+      { id: '4-28', area: '4', title: '유전자 발현의 조절', key: 'biochem_4_28' },
+      // 5영역 (2)
+      { id: '5-12', area: '5', title: '세포 신호전달', key: 'biochem_5_12' },
+      { id: '5-23', area: '5', title: '당뇨와 비만, 호르몬', key: 'biochem_5_23' }
+    ];
+
+    const AREA_MAP = Object.fromEntries(AREAS.map(a => [a.id, a]));
+    const UNIT_MAP = Object.fromEntries(UNITS.map(u => [u.id, u]));
+
+    // =========================================================================
+    // 2. UTF-8 안전 Base64 인코딩 / 디코딩
+    // =========================================================================
+    function encodeHTMLToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      const chunkSize = 0x8000;
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    function decodeBase64ToHTML(b64) {
+      const binary = atob(b64);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    // =========================================================================
+    // 3. IndexedDB 영구 저장소 (브라우저 내 업로드 단원 유지)
+    // =========================================================================
+    const IDB_NAME = 'BiochemMasterLauncherDB';
+    const IDB_STORE = 'units';
+
+    function openIDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) {
+          resolve(null);
+          return;
+        }
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function loadAllFromIDB() {
+      const db = await openIDB();
+      if (!db) return {};
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).getAll();
+          req.onsuccess = () => {
+            const map = {};
+            (req.result || []).forEach(item => {
+              if (item && item.id && item.b64) map[item.id] = item.b64;
+            });
+            resolve(map);
+          };
+          req.onerror = () => resolve({});
+        } catch (err) {
+          resolve({});
+        }
+      });
+    }
+
+    async function saveUnitToIDB(unitId, b64) {
+      const db = await openIDB();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put({ id: unitId, b64, updatedAt: Date.now() });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (err) {
+          resolve();
+        }
+      });
+    }
+
+    // =========================================================================
+    // 4. 앱 상태 관리
+    // =========================================================================
+    const loadedUnits = {}; // unitId -> { b64, source: 'embedded' | 'idb' }
+    let unmatchedFiles = []; // { uid, filename, b64 }
+    let activeArea = 'all';
+    let searchQuery = '';
+    let currentViewerUnitId = null;
+    let pendingSingleUnitId = null;
+
+    // =========================================================================
+    // 5. 토스트 알림
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, type = '') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast show' + (type ? ' ' + type : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('show');
+      }, 2400);
+    }
+
+    // =========================================================================
+    // 6. localStorage 진행률 집계
+    // =========================================================================
+    function safeGetLS(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function getUnitStats(unit) {
+      let solved = 0;
+      let notes = 0;
+
+      try {
+        const rawAns = safeGetLS(unit.key + '_answers');
+        if (rawAns) {
+          const parsed = JSON.parse(rawAns);
+          if (parsed && typeof parsed === 'object') {
+            Object.values(parsed).forEach(v => {
+              if (v !== null && v !== undefined) {
+                if (Array.isArray(v)) {
+                  if (v.length > 0) solved++;
+                } else {
+                  solved++;
+                }
+              }
+            });
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const rawNotes = safeGetLS(unit.key + '_notes');
+        if (rawNotes) {
+          const parsed = JSON.parse(rawNotes);
+          if (parsed && typeof parsed === 'object') {
+            Object.values(parsed).forEach(v => {
+              if (typeof v === 'string' && v.trim().length > 0) notes++;
+            });
+          }
+        }
+      } catch (e) {}
+
+      return { solved, notes };
+    }
+
+    function updateDashboardStats() {
+      const loadedCount = Object.keys(loadedUnits).length;
+      const pct = Math.round((loadedCount / UNITS.length) * 100);
+      let totalSolved = 0;
+      let totalNotes = 0;
+      let totalB64Bytes = 0;
+
+      UNITS.forEach(u => {
+        const s = getUnitStats(u);
+        totalSolved += s.solved;
+        totalNotes += s.notes;
+        if (loadedUnits[u.id]) {
+          totalB64Bytes += loadedUnits[u.id].b64.length;
+        }
+      });
+
+      const estMB = ((totalB64Bytes + 45000) / (1024 * 1024)).toFixed(2);
+
+      document.getElementById('statLoadedUnits').textContent = `${loadedCount} / ${UNITS.length} 단원 로드됨`;
+      document.getElementById('loadedProgressFill').style.width = `${pct}%`;
+      document.getElementById('statBundleEstimate').textContent = `통합본 예상 크기: ${estMB} MB`;
+      document.getElementById('statTotalSolved').textContent = `${totalSolved} 문제`;
+      document.getElementById('statTotalNotes').textContent = `${totalNotes} 개`;
+
+      const pill = document.getElementById('managerStatusPill');
+      pill.textContent = loadedCount === UNITS.length
+        ? `🎉 ${loadedCount} / ${UNITS.length} 단원 완료`
+        : `${loadedCount} / ${UNITS.length} 단원 준비됨`;
+      pill.classList.toggle('complete', loadedCount === UNITS.length);
+
+      document.getElementById('bundleInfoText').textContent =
+        `현재 ${loadedCount} / ${UNITS.length} 단원 로드됨 · 예상 파일 크기 약 ${estMB} MB`;
+
+      document.getElementById('exportBundleBtn').disabled = loadedCount === 0;
+    }
+
+    // =========================================================================
+    // 7. 자동 파일 매칭 (파일명 / <title> / <h1> / storage key)
+    // =========================================================================
+    function matchUnitId(filename, htmlText) {
+      const tryMatch = (text) => {
+        if (!text) return null;
+        const m1 = text.match(/biochem[_-](\d+)[_-](\d+)/i);
+        if (m1) {
+          const id = `${m1[1]}-${m1[2]}`;
+          if (UNIT_MAP[id]) return id;
+        }
+        const regex = /(?:^|[^\d])(\d)[-_](\d{1,2})(?:[^\d]|$)/g;
+        let m2;
+        while ((m2 = regex.exec(text)) !== null) {
+          const id = `${m2[1]}-${m2[2]}`;
+          if (UNIT_MAP[id]) return id;
+        }
+        return null;
+      };
+
+      const byName = tryMatch(filename);
+      if (byName) return byName;
+
+      const titleMatch = htmlText.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      if (titleMatch) {
+        const byTitle = tryMatch(titleMatch[1]);
+        if (byTitle) return byTitle;
+      }
+
+      const h1Match = htmlText.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+      if (h1Match) {
+        const byH1 = tryMatch(h1Match[1]);
+        if (byH1) return byH1;
+      }
+
+      const keyMatch = htmlText.match(/biochem_(\d+)_(\d+)/i);
+      if (keyMatch) {
+        const id = `${keyMatch[1]}-${keyMatch[2]}`;
+        if (UNIT_MAP[id]) return id;
+      }
+
+      return null;
+    }
+
+    function readFileAsText(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(file, 'UTF-8');
+      });
+    }
+
+    async function handleMultiFiles(fileList) {
+      const files = Array.from(fileList || []).filter(f => /\.html?$/i.test(f.name));
+      if (files.length === 0) {
+        showToast('HTML(.html) 파일만 업로드할 수 있습니다.', 'warn');
+        return;
+      }
+
+      let matchedCount = 0;
+      let unmatchedCount = 0;
+
+      for (const file of files) {
+        try {
+          const text = await readFileAsText(file);
+          const b64 = encodeHTMLToBase64(text);
+          const unitId = matchUnitId(file.name, text);
+
+          if (unitId) {
+            loadedUnits[unitId] = { b64, source: 'idb' };
+            await saveUnitToIDB(unitId, b64);
+            matchedCount++;
+          } else {
+            unmatchedFiles.push({
+              uid: 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+              filename: file.name,
+              b64
+            });
+            unmatchedCount++;
+          }
+        } catch (err) {
+          console.error('File read error:', file.name, err);
+        }
+      }
+
+      renderUnmatched();
+      renderAll();
+
+      if (matchedCount > 0 && unmatchedCount === 0) {
+        showToast(`${matchedCount}개 단원 파일이 자동 매칭되어 저장되었습니다!`, 'success');
+      } else if (matchedCount > 0 && unmatchedCount > 0) {
+        showToast(`${matchedCount}개 자동 매칭, ${unmatchedCount}개는 아래에서 수동 지정해주세요.`, 'warn');
+      } else {
+        showToast(`${unmatchedCount}개 파일을 자동 인식하지 못했습니다. 수동 지정해주세요.`, 'warn');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderUnmatched() {
+      const box = document.getElementById('unmatchedBox');
+      const listEl = document.getElementById('unmatchedList');
+
+      if (unmatchedFiles.length === 0) {
+        box.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+
+      box.classList.remove('hidden');
+      const optionsHtml = UNITS.map(u =>
+        `<option value="${u.id}">[${u.id}] ${u.title}</option>`
+      ).join('');
+
+      listEl.innerHTML = unmatchedFiles.map(item => `
+        <div class="unmatched-item" data-uid="${item.uid}">
+          <span class="unmatched-name">📄 ${escapeHtml(item.filename)}</span>
+          <div class="unmatched-controls">
+            <select class="unmatched-select" data-uid="${item.uid}">
+              <option value="">단원 선택...</option>
+              ${optionsHtml}
+            </select>
+            <button type="button" class="btn btn-primary" style="min-height:36px; padding:4px 12px;" data-assign="${item.uid}">지정</button>
+            <button type="button" class="btn" style="min-height:36px; padding:4px 10px;" data-remove="${item.uid}">삭제</button>
+          </div>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-assign]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const uid = btn.dataset.assign;
+          const sel = listEl.querySelector(`select[data-uid="${uid}"]`);
+          const targetId = sel ? sel.value : '';
+          if (!targetId) {
+            showToast('지정할 단원을 먼저 선택해주세요.', 'warn');
+            return;
+          }
+          const idx = unmatchedFiles.findIndex(f => f.uid === uid);
+          if (idx === -1) return;
+          const item = unmatchedFiles[idx];
+          loadedUnits[targetId] = { b64: item.b64, source: 'idb' };
+          await saveUnitToIDB(targetId, item.b64);
+          unmatchedFiles.splice(idx, 1);
+          renderUnmatched();
+          renderAll();
+          showToast(`[${targetId}] ${UNIT_MAP[targetId].title} 단원에 등록되었습니다.`, 'success');
+        });
+      });
+
+      listEl.querySelectorAll('[data-remove]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const uid = btn.dataset.remove;
+          unmatchedFiles = unmatchedFiles.filter(f => f.uid !== uid);
+          renderUnmatched();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 8. 단원 카드 그리드 렌더링
+    // =========================================================================
+    function renderGrid() {
+      const gridContainer = document.getElementById('unitGrid');
+      const q = searchQuery.trim().toLowerCase();
+
+      const filteredUnits = UNITS.filter(u => {
+        if (activeArea !== 'all' && u.area !== activeArea) return false;
+        if (q) {
+          const hay = `${u.id} ${u.title} ${AREA_MAP[u.area].name}`.toLowerCase();
+          return hay.includes(q);
+        }
+        return true;
+      });
+
+      if (filteredUnits.length === 0) {
+        gridContainer.innerHTML = `<div class="empty-search">검색 조건에 맞는 단원이 없습니다.</div>`;
+        return;
+      }
+
+      const areasToRender = AREAS.filter(a =>
+        filteredUnits.some(u => u.area === a.id)
+      );
+
+      gridContainer.innerHTML = areasToRender.map(area => {
+        const areaUnits = filteredUnits.filter(u => u.area === area.id);
+        const loadedInArea = areaUnits.filter(u => Boolean(loadedUnits[u.id])).length;
+
+        const cardsHtml = areaUnits.map(u => {
+          const entry = loadedUnits[u.id];
+          const isReady = Boolean(entry);
+          const stats = getUnitStats(u);
+
+          let statusHtml = '<span class="status-badge missing">⬜ 미등록</span>';
+          if (entry && entry.source === 'embedded') {
+            statusHtml = '<span class="status-badge embedded">✅ 내장됨</span>';
+          } else if (entry && entry.source === 'idb') {
+            statusHtml = '<span class="status-badge idb">💾 저장됨</span>';
+          }
+
+          return `
+            <article class="unit-card ${isReady ? '' : 'empty'}" style="--area-color:${area.color};">
+              <div>
+                <div class="unit-top">
+                  <div>
+                    <span class="unit-code">${u.id}</span>
+                    <h3 class="unit-name">${u.title}</h3>
+                  </div>
+                  ${statusHtml}
+                </div>
+                <div class="unit-meta" style="margin-top:8px;">
+                  <span>✏️ 풀이 ${stats.solved}문제</span>
+                  <span>📝 메모 ${stats.notes}개</span>
+                </div>
+              </div>
+
+              <div class="unit-actions">
+                ${isReady
+                  ? `<button type="button" class="unit-launch-btn ready" data-open="${u.id}">📖 학습 시작</button>
+                     <button type="button" class="unit-replace-btn" data-replace="${u.id}" title="이 단원 파일 교체">🔄</button>`
+                  : `<button type="button" class="unit-launch-btn upload" data-replace="${u.id}">📂 파일 등록</button>`
+                }
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        return `
+          <section class="area-section">
+            <div class="area-header">
+              <div class="area-title-wrap">
+                <span class="area-dot" style="background:${area.color};"></span>
+                <h2 class="area-title">${area.name}</h2>
+              </div>
+              <span class="area-count">${loadedInArea} / ${areaUnits.length} 준비됨</span>
+            </div>
+            <div class="unit-grid">${cardsHtml}</div>
+          </section>
+        `;
+      }).join('');
+
+      gridContainer.querySelectorAll('[data-open]').forEach(btn => {
+        btn.addEventListener('click', () => openUnitViewer(btn.dataset.open));
+      });
+
+      gridContainer.querySelectorAll('[data-replace]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pendingSingleUnitId = btn.dataset.replace;
+          const input = document.getElementById('singleFileInput');
+          input.value = '';
+          input.click();
+        });
+      });
+    }
+
+    function renderAll() {
+      updateDashboardStats();
+      renderGrid();
+    }
+
+    // =========================================================================
+    // 9. iPad Safari file:// 대응 localStorage 브릿지 주입 & 전체화면 뷰어
+    // =========================================================================
+    function getBiochemLSSnapshot() {
+      const snap = {};
+      try {
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const k = window.localStorage.key(i);
+          if (k && k.startsWith('biochem_')) {
+            snap[k] = window.localStorage.getItem(k);
+          }
+        }
+      } catch (e) {}
+      return snap;
+    }
+
+    function buildInjectedHTML(rawHtml) {
+      const closeScriptTag = '<' + '/script>';
+      const closeScriptRegex = new RegExp('<' + '/script>', 'gi');
+      const snapshotJson = JSON.stringify(getBiochemLSSnapshot()).replace(closeScriptRegex, '<\\' + '/script>');
+
+      const bridgeScript =
+        '<script>\n' +
+        '(function() {\n' +
+        '  var snap = ' + snapshotJson + ';\n' +
+        '  var nativeOK = false;\n' +
+        '  try {\n' +
+        '    var testKey = "__biochem_ls_test__";\n' +
+        '    window.localStorage.setItem(testKey, "1");\n' +
+        '    window.localStorage.removeItem(testKey);\n' +
+        '    nativeOK = true;\n' +
+        '  } catch (e) { nativeOK = false; }\n' +
+        '  if (nativeOK) {\n' +
+        '    try {\n' +
+        '      var origSet = Storage.prototype.setItem;\n' +
+        '      var origRem = Storage.prototype.removeItem;\n' +
+        '      Storage.prototype.setItem = function(k, v) {\n' +
+        '        origSet.call(this, k, v);\n' +
+        '        try { window.parent.postMessage({ type: "BIOCHEM_LS_PING" }, "*"); } catch (err) {}\n' +
+        '      };\n' +
+        '      Storage.prototype.removeItem = function(k) {\n' +
+        '        origRem.call(this, k);\n' +
+        '        try { window.parent.postMessage({ type: "BIOCHEM_LS_PING" }, "*"); } catch (err) {}\n' +
+        '      };\n' +
+        '    } catch (e) {}\n' +
+        '  } else {\n' +
+        '    var store = Object.assign({}, snap);\n' +
+        '    var polyfill = {\n' +
+        '      getItem: function(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },\n' +
+        '      setItem: function(k, v) {\n' +
+        '        var val = String(v);\n' +
+        '        store[k] = val;\n' +
+        '        try { window.parent.postMessage({ type: "BIOCHEM_LS_SYNC", op: "set", key: String(k), value: val }, "*"); } catch (e) {}\n' +
+        '      },\n' +
+        '      removeItem: function(k) {\n' +
+        '        delete store[k];\n' +
+        '        try { window.parent.postMessage({ type: "BIOCHEM_LS_SYNC", op: "remove", key: String(k) }, "*"); } catch (e) {}\n' +
+        '      },\n' +
+        '      clear: function() {\n' +
+        '        store = {};\n' +
+        '        try { window.parent.postMessage({ type: "BIOCHEM_LS_SYNC", op: "clear" }, "*"); } catch (e) {}\n' +
+        '      },\n' +
+        '      key: function(i) { return Object.keys(store)[i] || null; },\n' +
+        '      get length() { return Object.keys(store).length; }\n' +
+        '    };\n' +
+        '    try { Object.defineProperty(window, "localStorage", { value: polyfill, configurable: true }); } catch (e) {}\n' +
+        '  }\n' +
+        '})();\n' +
+        closeScriptTag;
+
+      if (/<head[^>]*>/i.test(rawHtml)) {
+        return rawHtml.replace(/<head[^>]*>/i, (match) => match + '\n' + bridgeScript);
+      }
+      return bridgeScript + '\n' + rawHtml;
+    }
+
+    window.addEventListener('message', (e) => {
+      const data = e.data;
+      if (!data || typeof data !== 'object') return;
+
+      if (data.type === 'BIOCHEM_LS_SYNC') {
+        try {
+          if (data.op === 'set' && data.key) {
+            window.localStorage.setItem(data.key, data.value);
+          } else if (data.op === 'remove' && data.key) {
+            window.localStorage.removeItem(data.key);
+          } else if (data.op === 'clear') {
+            const keys = [];
+            for (let i = 0; i < window.localStorage.length; i++) {
+              const k = window.localStorage.key(i);
+              if (k && k.startsWith('biochem_')) keys.push(k);
+            }
+            keys.forEach(k => window.localStorage.removeItem(k));
+          }
+        } catch (err) {}
+        updateDashboardStats();
+      } else if (data.type === 'BIOCHEM_LS_PING') {
+        updateDashboardStats();
+      }
+    });
+
+    function getLoadedUnitOrder() {
+      return UNITS.filter(u => Boolean(loadedUnits[u.id]));
+    }
+
+    function openUnitViewer(unitId) {
+      const entry = loadedUnits[unitId];
+      const unit = UNIT_MAP[unitId];
+      if (!entry || !unit) {
+        showToast('해당 단원 파일이 아직 등록되지 않았습니다.', 'warn');
+        return;
+      }
+
+      currentViewerUnitId = unitId;
+      const area = AREA_MAP[unit.area];
+
+      const badgeEl = document.getElementById('viewerBadge');
+      badgeEl.textContent = unit.id;
+      badgeEl.style.background = area.color;
+      document.getElementById('viewerTitle').textContent = unit.title;
+
+      const loadedList = getLoadedUnitOrder();
+      const idx = loadedList.findIndex(u => u.id === unitId);
+
+      document.getElementById('viewerPrevBtn').disabled = idx <= 0;
+      document.getElementById('viewerNextBtn').disabled = idx === -1 || idx >= loadedList.length - 1;
+
+      const selectEl = document.getElementById('viewerQuickSelect');
+      selectEl.innerHTML = loadedList.map(u =>
+        `<option value="${u.id}" ${u.id === unitId ? 'selected' : ''}>[${u.id}] ${u.title}</option>`
+      ).join('');
+
+      try {
+        const rawHtml = decodeBase64ToHTML(entry.b64);
+        const injected = buildInjectedHTML(rawHtml);
+        const frame = document.getElementById('viewerFrame');
+        frame.srcdoc = injected;
+      } catch (err) {
+        showToast('단원 파일을 불러오는 중 오류가 발생했습니다.', 'error');
+        return;
+      }
+
+      document.getElementById('viewerOverlay').classList.remove('hidden');
+      document.body.classList.add('viewer-open');
+    }
+
+    function closeUnitViewer() {
+      const frame = document.getElementById('viewerFrame');
+      frame.removeAttribute('srcdoc');
+      document.getElementById('viewerOverlay').classList.add('hidden');
+      document.body.classList.remove('viewer-open');
+      currentViewerUnitId = null;
+      renderAll();
+    }
+
+    // =========================================================================
+    // 10. 자체 번들링 내보내기 (생화학_전단원_통합본.html)
+    // =========================================================================
+    function exportBundledHTML() {
+      const loadedIds = Object.keys(loadedUnits);
+      if (loadedIds.length === 0) {
+        showToast('먼저 단원 HTML 파일을 1개 이상 업로드해주세요.', 'warn');
+        return;
+      }
+
+      try {
+        const clone = document.documentElement.cloneNode(true);
+
+        const cGrid = clone.querySelector('#unitGrid');
+        if (cGrid) cGrid.innerHTML = '';
+
+        const cUnmatched = clone.querySelector('#unmatchedList');
+        if (cUnmatched) cUnmatched.innerHTML = '';
+
+        const cUnmatchedBox = clone.querySelector('#unmatchedBox');
+        if (cUnmatchedBox) cUnmatchedBox.classList.add('hidden');
+
+        const cFrame = clone.querySelector('#viewerFrame');
+        if (cFrame) cFrame.removeAttribute('srcdoc');
+
+        const cViewer = clone.querySelector('#viewerOverlay');
+        if (cViewer) cViewer.classList.add('hidden');
+
+        const cBody = clone.querySelector('body');
+        if (cBody) cBody.classList.remove('viewer-open');
+
+        const cToast = clone.querySelector('#toast');
+        if (cToast) {
+          cToast.className = 'toast';
+          cToast.textContent = '';
+        }
+
+        const cSearch = clone.querySelector('#searchInput');
+        if (cSearch) cSearch.setAttribute('value', '');
+
+        // 내장 JSON 데이터 기록 (Base64 문자열만 포함되어 script 종료 태그 충돌 방지)
+        const payload = {};
+        UNITS.forEach(u => {
+          if (loadedUnits[u.id]) {
+            payload[u.id] = loadedUnits[u.id].b64;
+          }
+        });
+
+        const cEmbedded = clone.querySelector('#embedded-units-data');
+        if (cEmbedded) {
+          cEmbedded.textContent = JSON.stringify(payload);
+        }
+
+        const finalHtml = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '생화학_전단원_통합본.html';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+        showToast(`✅ ${loadedIds.length}개 단원이 내장된 통합본을 저장했습니다!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('통합 파일 생성 중 오류가 발생했습니다.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 11. 학습 기록 백업 / 복원 (JSON)
+    // =========================================================================
+    function backupStudyData() {
+      const data = getBiochemLSSnapshot();
+      const count = Object.keys(data).length;
+      const json = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        app: 'biochem_master_launcher',
+        data
+      }, null, 2);
+
+      const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '생화학_학습기록_백업.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+      showToast(`학습 기록 ${count}개 항목을 백업했습니다.`, 'success');
+    }
+
+    async function restoreStudyData(file) {
+      if (!file) return;
+      try {
+        const text = await readFileAsText(file);
+        const parsed = JSON.parse(text);
+        const map = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+
+        let restored = 0;
+        Object.keys(map || {}).forEach(k => {
+          if (k.startsWith('biochem_') && typeof map[k] === 'string') {
+            window.localStorage.setItem(k, map[k]);
+            restored++;
+          }
+        });
+
+        renderAll();
+        showToast(`학습 기록 ${restored}개 항목을 복원했습니다!`, 'success');
+      } catch (err) {
+        showToast('올바른 백업 JSON 파일이 아닙니다.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 12. 이벤트 바인딩 & 초기화
+    // =========================================================================
+    document.getElementById('managerToggleBtn').addEventListener('click', () => {
+      const panel = document.getElementById('managerPanel');
+      const collapsed = panel.classList.toggle('collapsed');
+      document.getElementById('managerToggleBtn').setAttribute('aria-expanded', String(!collapsed));
+    });
+
+    const dropZone = document.getElementById('dropZone');
+    const multiFileInput = document.getElementById('multiFileInput');
+
+    document.getElementById('pickFilesBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      multiFileInput.value = '';
+      multiFileInput.click();
+    });
+
+    dropZone.addEventListener('click', () => {
+      multiFileInput.value = '';
+      multiFileInput.click();
+    });
+
+    dropZone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        multiFileInput.value = '';
+        multiFileInput.click();
+      }
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('drag-over');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('drag-over');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      if (e.dataTransfer && e.dataTransfer.files) {
+        handleMultiFiles(e.dataTransfer.files);
+      }
+    });
+
+    multiFileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        handleMultiFiles(e.target.files);
+      }
+    });
+
+    document.getElementById('singleFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !pendingSingleUnitId) return;
+      try {
+        const text = await readFileAsText(file);
+        const b64 = encodeHTMLToBase64(text);
+        loadedUnits[pendingSingleUnitId] = { b64, source: 'idb' };
+        await saveUnitToIDB(pendingSingleUnitId, b64);
+        const u = UNIT_MAP[pendingSingleUnitId];
+        renderAll();
+        showToast(`[${u.id}] ${u.title} 파일이 등록되었습니다.`, 'success');
+      } catch (err) {
+        showToast('파일 읽기에 실패했습니다.', 'error');
+      } finally {
+        pendingSingleUnitId = null;
+      }
+    });
+
+    document.getElementById('exportBundleBtn').addEventListener('click', exportBundledHTML);
+
+    document.querySelectorAll('.filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeArea = btn.dataset.area;
+        document.querySelectorAll('.filter-pill').forEach(b => b.classList.toggle('active', b === btn));
+        renderGrid();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderGrid();
+    });
+
+    document.getElementById('viewerHomeBtn').addEventListener('click', closeUnitViewer);
+
+    document.getElementById('viewerPrevBtn').addEventListener('click', () => {
+      const list = getLoadedUnitOrder();
+      const idx = list.findIndex(u => u.id === currentViewerUnitId);
+      if (idx > 0) openUnitViewer(list[idx - 1].id);
+    });
+
+    document.getElementById('viewerNextBtn').addEventListener('click', () => {
+      const list = getLoadedUnitOrder();
+      const idx = list.findIndex(u => u.id === currentViewerUnitId);
+      if (idx !== -1 && idx < list.length - 1) openUnitViewer(list[idx + 1].id);
+    });
+
+    document.getElementById('viewerQuickSelect').addEventListener('change', (e) => {
+      if (e.target.value) openUnitViewer(e.target.value);
+    });
+
+    document.getElementById('backupBtn').addEventListener('click', backupStudyData);
+    document.getElementById('restoreBtn').addEventListener('click', () => {
+      const inp = document.getElementById('restoreFileInput');
+      inp.value = '';
+      inp.click();
+    });
+    document.getElementById('restoreFileInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) restoreStudyData(file);
+    });
+
+    // 초기 부팅: 내장 JSON 로드 → IndexedDB 병합 → 내장 단원이 있으면 업로드 패널 자동 접기
+    async function init() {
+      let embeddedCount = 0;
+      try {
+        const raw = document.getElementById('embedded-units-data').textContent.trim();
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          Object.keys(parsed || {}).forEach(id => {
+            if (UNIT_MAP[id] && typeof parsed[id] === 'string' && parsed[id].length > 0) {
+              loadedUnits[id] = { b64: parsed[id], source: 'embedded' };
+              embeddedCount++;
+            }
+          });
+        }
+      } catch (e) {}
+
+      const idbMap = await loadAllFromIDB();
+      Object.keys(idbMap).forEach(id => {
+        if (UNIT_MAP[id] && idbMap[id]) {
+          if (!loadedUnits[id] || loadedUnits[id].b64 !== idbMap[id]) {
+            loadedUnits[id] = { b64: idbMap[id], source: 'idb' };
+          }
+        }
+      });
+
+      if (embeddedCount > 0) {
+        const panel = document.getElementById('managerPanel');
+        panel.classList.add('collapsed');
+        document.getElementById('managerToggleBtn').setAttribute('aria-expanded', 'false');
+      }
+
+      renderAll();
+    }
+
+    init();
+  </script>
+</body>
+</html>
